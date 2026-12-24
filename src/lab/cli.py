@@ -65,10 +65,16 @@ def main() -> int:
     )
     if result["error_type"] is not None:
         print(f"Response time: {result['elapsed_ms']:.2f} ms")
-        print(
-            f"Request failed ({result['error_type']}): {result['error_message']}",
-            file=sys.stderr,
-        )
+        if result["error_type"] in {"connect_timeout", "read_timeout"}:
+            print(
+                f"Request timed out after {args.timeout:g} seconds.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"Request failed ({result['error_type']}): {result['error_message']}",
+                file=sys.stderr,
+            )
         return 1
 
     status_code = result["status"]
@@ -102,6 +108,8 @@ def main() -> int:
             "Hint: Wait for the Retry-After period, then retry. "
             "Reduce request frequency or add backoff."
         )
+    elif status_code == 503:
+        print("Hint: Wait for the Retry-After period, then retry.")
     return 0
 
 

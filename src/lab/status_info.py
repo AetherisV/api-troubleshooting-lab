@@ -24,9 +24,13 @@ HTTP_STATUS_CAUSES: dict[int, tuple[str, ...]] = {
     302: ("The resource is temporarily available at another URL.",),
     400: ("The URL, parameters, or JSON body may be malformed or incomplete.",),
     401: ("Credentials may be missing, invalid, or expired.",),
-    403: ("The account may lack permission, or an access policy may block the request.",),
+    403: (
+        "The account may lack permission, or an access policy may block the request.",
+    ),
     404: ("The URL path may be incorrect, or the requested resource may not exist.",),
-    429: ("The API may have received too many requests or the account may have reached its quota.",),
+    429: (
+        "The API may have received too many requests or the account may have reached its quota.",
+    ),
     500: ("The provider may have encountered an unexpected server-side error.",),
     502: ("A gateway or upstream service may have returned an invalid response.",),
     503: ("The provider may be overloaded or performing maintenance.",),
@@ -42,7 +46,7 @@ def classify(status_code: int) -> str:
     if 400 <= status_code < 500:
         return "client-side error (check your request)"
     if 500 <= status_code < 600:
-        return "server-side error (provider's problem)"
+        return "server-side error"
     return "unknown"
 
 

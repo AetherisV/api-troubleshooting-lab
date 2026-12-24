@@ -31,7 +31,7 @@ def test_get_status_info_for_unknown_code() -> None:
         (200, "success"),
         (302, "redirect"),
         (404, "client-side error (check your request)"),
-        (503, "server-side error (provider's problem)"),
+        (503, "server-side error"),
         (699, "unknown"),
     ],
 )

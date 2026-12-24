@@ -90,3 +90,29 @@ def test_limited_endpoint_returns_429_after_three_calls_per_client() -> None:
     assert limited_response.status_code == 429
     assert int(limited_response.headers["Retry-After"]) > 0
     assert other_client_response.status_code == 200
+
+
+def test_error_endpoint_returns_generic_500_without_traceback(
+    client: TestClient,
+) -> None:
+    response = client.get("/error")
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error."}
+    assert "Traceback" not in response.text
+
+
+def test_unavailable_endpoint_returns_503_with_retry_after(
+    client: TestClient,
+) -> None:
+    response = client.get("/unavailable")
+
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "30"
+
+
+def test_slow_endpoint_returns_after_short_async_delay(client: TestClient) -> None:
+    response = client.get("/slow?seconds=0.01")
+
+    assert response.status_code == 200
+    assert response.json() == {"message": "Response after delay."}

@@ -1,5 +1,6 @@
 """Local practice API for authentication and rate-limit troubleshooting."""
 
+import asyncio
 from collections import defaultdict, deque
 from math import ceil
 from threading import Lock
@@ -79,3 +80,23 @@ def limited(request: Request, response: Response) -> dict[str, str]:
         request_times.append(now)
 
     return {"message": "Request allowed."}
+
+
+@app.get("/error")
+def error(response: Response) -> dict[str, str]:
+    response.status_code = 500
+    return {"detail": "Internal server error."}
+
+
+@app.get("/unavailable")
+def unavailable(response: Response) -> dict[str, str]:
+    response.status_code = 503
+    response.headers["Retry-After"] = "30"
+    return {"detail": "Service temporarily unavailable."}
+
+
+@app.get("/slow")
+async def slow(seconds: float = 3.0) -> dict[str, str]:
+    delay_seconds = min(max(seconds, 0.0), 10.0)
+    await asyncio.sleep(delay_seconds)
+    return {"message": "Response after delay."}

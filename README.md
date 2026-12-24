@@ -87,6 +87,14 @@ to observe a 429 response and its `Retry-After` header:
 python -m src.lab.cli http://127.0.0.1:8000/limited
 ```
 
+The demo also includes these server-error and timeout routes:
+
+| Route | Behavior |
+| --- | --- |
+| `/error` | Always returns 500 with a generic JSON message. |
+| `/unavailable` | Returns 503 with `Retry-After: 30`. |
+| `/slow?seconds=5` | Waits the requested time (default 3 seconds, maximum 10), then returns 200. Add `--timeout 2` to try a client timeout. |
+
 ## Test
 
 Run the tests from the project folder:
