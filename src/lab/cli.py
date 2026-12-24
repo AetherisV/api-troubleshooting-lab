@@ -1,26 +1,61 @@
 """Command-line entry point for the API troubleshooting lab."""
 
 import argparse
+import json
 import sys
 
-import requests
-
-from .checker import check_url
+from .checker import check
+from .status_info import classify, get_likely_causes, get_status_info
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check an API URL's HTTP status.")
     parser.add_argument("url", help="The API URL to check")
+    parser.add_argument(
+        "--method",
+        choices=("GET", "POST"),
+        default="GET",
+        help="HTTP method to use (default: GET)",
+    )
+    parser.add_argument("--data", help="JSON request body")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=10.0,
+        help="Request timeout in seconds (default: 10)",
+    )
     args = parser.parse_args()
 
     try:
-        status_code, explanation = check_url(args.url)
-    except requests.RequestException as error:
-        print(f"Request failed: {error}", file=sys.stderr)
+        json_body = json.loads(args.data) if args.data is not None else None
+    except json.JSONDecodeError as error:
+        parser.error(f"--data must be valid JSON: {error.msg}")
+
+    result = check(args.url, args.method, json_body, args.timeout)
+    if result["error_type"] is not None:
+        print(f"Response time: {result['elapsed_ms']:.2f} ms")
+        print(
+            f"Request failed ({result['error_type']}): {result['error_message']}",
+            file=sys.stderr,
+        )
+        return 1
+
+    status_code = result["status"]
+    if status_code is None:
+        print("Request failed: no HTTP status was returned.", file=sys.stderr)
         return 1
 
     print(f"HTTP status: {status_code}")
-    print(explanation)
+    print(f"Response time: {result['elapsed_ms']:.2f} ms")
+    print(f"Category: {classify(status_code)}")
+    print(f"Meaning: {get_status_info(status_code)}")
+    print("Likely causes:")
+    causes = get_likely_causes(status_code)
+    if causes:
+        for cause in causes:
+            print(f"- {cause}")
+    else:
+        print("- No likely causes are listed for this status code.")
     return 0
 
 
