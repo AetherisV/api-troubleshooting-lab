@@ -43,6 +43,10 @@ python -m src.lab.cli https://doesnotexist.invalid
 The checker reports the status, elapsed time, category, meaning, and likely
 causes when an HTTP response is received. On request failures, it reports the
 error type and message and exits with a nonzero code.
+When present, rate-limit response headers are displayed; a 429 also includes a
+plain-language wait-and-backoff hint.
+When available, rate-limit response headers are shown; a 429 also includes a
+plain-language retry and backoff hint.
 
 ## Local authentication practice API
 

@@ -13,6 +13,7 @@ def test_cli_accepts_repeated_headers_without_printing_values(
         "method": "GET",
         "status": 200,
         "elapsed_ms": 1.0,
+        "response_headers": {},
         "error_type": None,
         "error_message": None,
     }
@@ -50,3 +51,48 @@ def test_cli_accepts_repeated_headers_without_printing_values(
     assert "do-not-print-key" not in output.out
     assert "do-not-print-token" not in output.err
     assert "do-not-print-key" not in output.err
+    assert "Response headers of interest:" not in output.out
+    assert "Retry-After" not in output.out
+
+
+def test_cli_shows_retry_after_and_hint_for_429(
+    monkeypatch,
+    capsys,
+) -> None:
+    result = {
+        "url": "http://127.0.0.1:8000/limited",
+        "method": "GET",
+        "status": 429,
+        "elapsed_ms": 1.0,
+        "response_headers": {
+            "Retry-After": "42",
+            "RateLimit-Limit": "3",
+            "RateLimit-Remaining": "0",
+            "RateLimit-Reset": "1234567890",
+            "X-RateLimit-Burst": "3",
+            "Content-Type": "application/json",
+        },
+        "error_type": None,
+        "error_message": None,
+    }
+    monkeypatch.setattr(cli, "check", Mock(return_value=result))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["lab", "http://127.0.0.1:8000/limited"],
+    )
+
+    assert cli.main() == 0
+
+    output = capsys.readouterr().out
+    assert "Response headers of interest:" in output
+    assert "Retry-After: 42" in output
+    assert "RateLimit-Limit: 3" in output
+    assert "RateLimit-Remaining: 0" in output
+    assert "RateLimit-Reset: 1234567890" in output
+    assert "X-RateLimit-Burst: 3" in output
+    assert "Content-Type" not in output
+    assert (
+        "Hint: Wait for the Retry-After period, then retry. "
+        "Reduce request frequency or add backoff."
+    ) in output

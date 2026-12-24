@@ -50,7 +50,7 @@ def test_authentication_status_explanations_are_plain_language() -> None:
 
 
 def test_check_sends_post_json_and_returns_response_details() -> None:
-    response = Mock(status_code=201)
+    response = Mock(status_code=201, headers={})
     with patch("src.lab.checker.requests.request", return_value=response) as request:
         result = check(
             "https://api.test/items",
@@ -75,7 +75,7 @@ def test_check_sends_post_json_and_returns_response_details() -> None:
 
 
 def test_check_passes_headers_to_request() -> None:
-    response = Mock(status_code=200)
+    response = Mock(status_code=200, headers={})
     headers = {"Authorization": "Bearer reader-token", "X-API-Key": "fake-key"}
     with patch("src.lab.checker.requests.request", return_value=response) as request:
         check("https://api.test/protected", headers=headers)
@@ -87,6 +87,22 @@ def test_check_passes_headers_to_request() -> None:
         timeout=10.0,
         headers=headers,
     )
+
+
+def test_check_returns_response_headers() -> None:
+    response = Mock(
+        status_code=429,
+        headers={
+            "Retry-After": "10",
+            "RateLimit-Limit": "3",
+            "X-RateLimit-Remaining": "0",
+            "Set-Cookie": "not-for-cli-output",
+        },
+    )
+    with patch("src.lab.checker.requests.request", return_value=response):
+        result = check("https://api.test/limited")
+
+    assert result["response_headers"] == dict(response.headers)
 
 
 def test_check_returns_connect_timeout_details() -> None:
@@ -114,7 +130,9 @@ def test_check_returns_connect_timeout_details() -> None:
             "ssl_tls_error",
         ),
         (
-            requests.exceptions.ConnectionError("Failed to resolve host; getaddrinfo failed"),
+            requests.exceptions.ConnectionError(
+                "Failed to resolve host; getaddrinfo failed"
+            ),
             "dns_failure",
         ),
         (

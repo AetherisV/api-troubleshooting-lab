@@ -7,6 +7,13 @@ import sys
 from .checker import check
 from .status_info import classify, get_likely_causes, get_status_info
 
+_RATE_LIMIT_RESPONSE_HEADERS = {
+    "retry-after",
+    "ratelimit-limit",
+    "ratelimit-remaining",
+    "ratelimit-reset",
+}
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check an API URL's HTTP status.")
@@ -80,6 +87,21 @@ def main() -> int:
             print(f"- {cause}")
     else:
         print("- No likely causes are listed for this status code.")
+    response_headers = {
+        name: value
+        for name, value in result["response_headers"].items()
+        if name.lower() in _RATE_LIMIT_RESPONSE_HEADERS
+        or name.lower().startswith("x-ratelimit-")
+    }
+    if response_headers:
+        print("Response headers of interest:")
+        for name, value in response_headers.items():
+            print(f"{name}: {value}")
+    if status_code == 429:
+        print(
+            "Hint: Wait for the Retry-After period, then retry. "
+            "Reduce request frequency or add backoff."
+        )
     return 0
 
 

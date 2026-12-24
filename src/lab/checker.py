@@ -5,7 +5,6 @@ from typing import TypeAlias, TypedDict
 
 import requests
 
-
 JSONValue: TypeAlias = (
     str | int | float | bool | None | list["JSONValue"] | dict[str, "JSONValue"]
 )
@@ -16,6 +15,7 @@ class CheckResult(TypedDict):
     method: str
     status: int | None
     elapsed_ms: float
+    response_headers: dict[str, str]
     error_type: str | None
     error_message: str | None
 
@@ -32,6 +32,7 @@ def _failure(
         "method": method,
         "status": None,
         "elapsed_ms": (perf_counter() - started_at) * 1000,
+        "response_headers": {},
         "error_type": error_type,
         "error_message": error_message,
     }
@@ -140,6 +141,7 @@ def check(
         "method": normalized_method,
         "status": response.status_code,
         "elapsed_ms": (perf_counter() - started_at) * 1000,
+        "response_headers": dict(response.headers),
         "error_type": None,
         "error_message": None,
     }
