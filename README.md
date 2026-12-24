@@ -44,6 +44,45 @@ The checker reports the status, elapsed time, category, meaning, and likely
 causes when an HTTP response is received. On request failures, it reports the
 error type and message and exits with a nonzero code.
 
+## Local authentication practice API
+
+Install the requirements if you have not already:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Start the local API in one terminal:
+
+```powershell
+python -m uvicorn src.lab.demo_api:app --reload
+```
+
+In a second terminal, check the public endpoint:
+
+```powershell
+python -m src.lab.cli http://127.0.0.1:8000/public
+```
+
+The protected endpoints accept only fake practice tokens. Send a header with
+`--header`; repeat the option to send more than one header. The CLI displays
+header names only, never their values:
+
+```powershell
+python -m src.lab.cli http://127.0.0.1:8000/protected --header "Authorization: Bearer reader-token"
+python -m src.lab.cli http://127.0.0.1:8000/admin --header "Authorization: Bearer reader-token"
+python -m src.lab.cli http://127.0.0.1:8000/admin --header "Authorization: Bearer admin-token"
+```
+
+The reader token can access `/protected` but receives 403 from `/admin`; the
+admin token can access both. The `/limited` endpoint allows three calls per
+client in 60 seconds. Run the following command four times within that window
+to observe a 429 response and its `Retry-After` header:
+
+```powershell
+python -m src.lab.cli http://127.0.0.1:8000/limited
+```
+
 ## Test
 
 Run the tests from the project folder:

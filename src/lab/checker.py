@@ -42,6 +42,7 @@ def check(
     method: str = "GET",
     json_body: JSONValue = None,
     timeout: float | None = 10.0,
+    headers: dict[str, str] | None = None,
 ) -> CheckResult:
     """Make a GET or POST request and report its result without raising request errors."""
     normalized_method = method.upper()
@@ -62,6 +63,7 @@ def check(
             url,
             json=json_body,
             timeout=timeout,
+            headers=headers,
         )
     except requests.exceptions.ConnectTimeout:
         return _failure(

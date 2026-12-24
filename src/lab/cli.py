@@ -24,6 +24,13 @@ def main() -> int:
         default=10.0,
         help="Request timeout in seconds (default: 10)",
     )
+    parser.add_argument(
+        "--header",
+        action="append",
+        default=[],
+        metavar="NAME: VALUE",
+        help="HTTP header to send; may be repeated",
+    )
     args = parser.parse_args()
 
     try:
@@ -31,7 +38,24 @@ def main() -> int:
     except json.JSONDecodeError as error:
         parser.error(f"--data must be valid JSON: {error.msg}")
 
-    result = check(args.url, args.method, json_body, args.timeout)
+    headers: dict[str, str] = {}
+    for header in args.header:
+        name, separator, value = header.partition(":")
+        name = name.strip()
+        if not separator or not name:
+            parser.error('Each --header must use the format "Name: value".')
+        headers[name] = value.strip()
+
+    if headers:
+        print(f"Headers sent: {', '.join(headers)}")
+
+    result = check(
+        args.url,
+        args.method,
+        json_body,
+        args.timeout,
+        headers=headers or None,
+    )
     if result["error_type"] is not None:
         print(f"Response time: {result['elapsed_ms']:.2f} ms")
         print(

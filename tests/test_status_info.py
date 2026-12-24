@@ -44,6 +44,11 @@ def test_known_status_code_has_likely_causes() -> None:
     assert get_likely_causes(999) == ()
 
 
+def test_authentication_status_explanations_are_plain_language() -> None:
+    assert "I don't know who you are" in get_status_info(401)
+    assert "I know who you are, but you're not allowed" in get_status_info(403)
+
+
 def test_check_sends_post_json_and_returns_response_details() -> None:
     response = Mock(status_code=201)
     with patch("src.lab.checker.requests.request", return_value=response) as request:
@@ -59,6 +64,7 @@ def test_check_sends_post_json_and_returns_response_details() -> None:
         "https://api.test/items",
         json={"name": "lab"},
         timeout=2.0,
+        headers=None,
     )
     assert result["url"] == "https://api.test/items"
     assert result["method"] == "POST"
@@ -66,6 +72,21 @@ def test_check_sends_post_json_and_returns_response_details() -> None:
     assert result["elapsed_ms"] >= 0
     assert result["error_type"] is None
     assert result["error_message"] is None
+
+
+def test_check_passes_headers_to_request() -> None:
+    response = Mock(status_code=200)
+    headers = {"Authorization": "Bearer reader-token", "X-API-Key": "fake-key"}
+    with patch("src.lab.checker.requests.request", return_value=response) as request:
+        check("https://api.test/protected", headers=headers)
+
+    request.assert_called_once_with(
+        "GET",
+        "https://api.test/protected",
+        json=None,
+        timeout=10.0,
+        headers=headers,
+    )
 
 
 def test_check_returns_connect_timeout_details() -> None:
