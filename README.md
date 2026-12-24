@@ -98,3 +98,4 @@ python -m pytest
 ## Case studies
 
 - [Case Study 001: Understanding 401 vs. 403](docs/case-studies/001-401-vs-403.md)
+- [Case Study 002: Troubleshooting 429 Rate Limits](docs/case-studies/002-429-rate-limiting.md)
