@@ -176,3 +176,5 @@ the request rate to avoid another 429.
 | 429 | The client has exceeded the allowed request rate or quota. | The client's request frequency, subject to the provider's quota policy. | What does `Retry-After` say, and is the client respecting the rate limit? |
 
 Related case study: [Case Study 001: Understanding 401 vs. 403](001-401-vs-403.md).
+
+Also see [Case Study 003: Understanding 5xx Errors and Timeouts](003-5xx-and-timeouts.md).
