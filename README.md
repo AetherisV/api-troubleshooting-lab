@@ -1,110 +1,106 @@
 # API Troubleshooting Lab
 
+API Troubleshooting Lab is a hands-on project with a CLI status checker, a
+local FastAPI practice API, and written support case studies. It demonstrates
+HTTP status interpretation, authentication, rate limiting, 5xx and timeout
+diagnosis, clear customer communication, testing, and CI.
+
 [![CI](https://github.com/AetherisV/api-troubleshooting-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AetherisV/api-troubleshooting-lab/actions/workflows/ci.yml)
 
-A small command-line tool for checking an API URL, measuring response time, and
-explaining HTTP status codes or request failures.
+## Quick start
 
-## Set up
-
-Install the project dependencies:
+From the project folder in Windows PowerShell, create and activate a virtual
+environment, then install the project requirements:
 
 ```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
-## Run
-
-From the project folder, provide the URL you want to check. The default method
-is GET:
+Start the demo API in a separate process. Resolving the virtual-environment
+Python path first makes this work when the project folder contains spaces:
 
 ```powershell
-python -m src.lab.cli https://httpbin.org/status/404
+$python = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+$project = (Get-Location).Path
+Start-Process -FilePath $python -WorkingDirectory $project -ArgumentList @('-m', 'uvicorn', 'src.lab.demo_api:app', '--host', '127.0.0.1', '--port', '8000')
 ```
 
-Use `--method POST` and `--data` to send a JSON body:
+Alternatively, open a second terminal at the project folder, activate the
+virtual environment there, and run Uvicorn in the foreground:
 
 ```powershell
-python -m src.lab.cli https://httpbin.org/status/404 --method POST --data '{"message":"hello"}'
+.\.venv\Scripts\Activate.ps1
+uvicorn src.lab.demo_api:app --host 127.0.0.1 --port 8000
 ```
 
-Set a timeout in seconds to see how a slow response is reported:
-
-```powershell
-python -m src.lab.cli https://httpbin.org/delay/10 --timeout 2
-```
-
-Try a hostname reserved for invalid domains to see a DNS error:
-
-```powershell
-python -m src.lab.cli https://doesnotexist.invalid
-```
-
-The checker reports the status, elapsed time, category, meaning, and likely
-causes when an HTTP response is received. On request failures, it reports the
-error type and message and exits with a nonzero code.
-When present, rate-limit response headers are displayed; a 429 also includes a
-plain-language wait-and-backoff hint.
-When available, rate-limit response headers are shown; a 429 also includes a
-plain-language retry and backoff hint.
-
-## Local authentication practice API
-
-Install the requirements if you have not already:
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-Start the local API in one terminal:
-
-```powershell
-python -m uvicorn src.lab.demo_api:app --reload
-```
-
-In a second terminal, check the public endpoint:
+With the API running, use the activated environment to run the CLI:
 
 ```powershell
 python -m src.lab.cli http://127.0.0.1:8000/public
 ```
 
-The protected endpoints accept only fake practice tokens. Send a header with
-`--header`; repeat the option to send more than one header. The CLI displays
-header names only, never their values:
+## Usage examples
+
+The authentication examples use only fake local demo tokens (`reader-token`
+and `admin-token`); they are not real credentials. The CLI displays request
+header names, not their values.
+
+- **Public:** `python -m src.lab.cli http://127.0.0.1:8000/public` — gets a
+  response without authentication.
+- **Protected:** `python -m src.lab.cli http://127.0.0.1:8000/protected --header "Authorization: Bearer reader-token"` — the fake reader token authenticates successfully.
+- **Admin:** `python -m src.lab.cli http://127.0.0.1:8000/admin --header "Authorization: Bearer admin-token"` — the fake admin token is allowed.
+- **Rate limited:** `python -m src.lab.cli http://127.0.0.1:8000/limited` — allows three requests per client in 60 seconds, then returns 429 with `Retry-After`.
+- **Server error:** `python -m src.lab.cli http://127.0.0.1:8000/error` — returns a generic 500 response.
+- **Unavailable:** `python -m src.lab.cli http://127.0.0.1:8000/unavailable` — returns 503 with `Retry-After: 30`.
+- **Slow:** `python -m src.lab.cli "http://127.0.0.1:8000/slow?seconds=5" --timeout 2` — the client times out before the requested delay completes.
+
+The CLI prints status, response time, category, meaning, and likely causes. It
+shows selected rate-limit response headers when present, gives retry guidance
+for 429/503, and reports request failures with a nonzero exit code.
+
+The CLI also supports POST with a JSON body and can check other URLs. These
+examples use external test addresses:
 
 ```powershell
-python -m src.lab.cli http://127.0.0.1:8000/protected --header "Authorization: Bearer reader-token"
-python -m src.lab.cli http://127.0.0.1:8000/admin --header "Authorization: Bearer reader-token"
-python -m src.lab.cli http://127.0.0.1:8000/admin --header "Authorization: Bearer admin-token"
+python -m src.lab.cli https://httpbin.org/status/404
+python -m src.lab.cli https://httpbin.org/status/404 --method POST --data '{"message":"hello"}'
+python -m src.lab.cli https://httpbin.org/delay/10 --timeout 2
+python -m src.lab.cli https://doesnotexist.invalid
 ```
 
-The reader token can access `/protected` but receives 403 from `/admin`; the
-admin token can access both. The `/limited` endpoint allows three calls per
-client in 60 seconds. Run the following command four times within that window
-to observe a 429 response and its `Retry-After` header:
-
-```powershell
-python -m src.lab.cli http://127.0.0.1:8000/limited
-```
-
-The demo also includes these server-error and timeout routes:
+## Demo API routes
 
 | Route | Behavior |
 | --- | --- |
-| `/error` | Always returns 500 with a generic JSON message. |
-| `/unavailable` | Returns 503 with `Retry-After: 30`. |
-| `/slow?seconds=5` | Waits the requested time (default 3 seconds, maximum 10), then returns 200. Add `--timeout 2` to try a client timeout. |
+| `GET /public` | Returns 200 without authentication. |
+| `GET /protected` | Returns 200 for either fake token; returns 401 if authentication is missing or invalid. |
+| `GET /admin` | Returns 200 for the fake admin token, 403 for the fake reader token, and 401 if authentication is missing or invalid. |
+| `GET /limited` | Allows three requests per client per 60-second window; further requests return 429 with `Retry-After`. |
+| `GET /error` | Always returns 500 with a generic JSON message. |
+| `GET /unavailable` | Returns 503 with `Retry-After: 30`. |
+| `GET /slow` | Waits for the optional `seconds` value (default 3, maximum 10), then returns 200; the CLI may time out first. |
 
-## Test
+## Case studies
 
-Run the tests from the project folder:
+- [001 — 401 vs. 403](docs/case-studies/001-401-vs-403.md): distinguish missing/invalid identity from valid identity without permission.
+- [002 — 429 rate limiting](docs/case-studies/002-429-rate-limiting.md): read `Retry-After` and investigate a per-client request limit.
+- [003 — 5xx errors and timeouts](docs/case-studies/003-5xx-and-timeouts.md): separate server responses from a client that stopped waiting.
+
+## Running the tests
+
+From the project folder with the virtual environment active:
 
 ```powershell
 python -m pytest
 ```
 
-## Case studies
+## What this demonstrates
 
-- [Case Study 001: Understanding 401 vs. 403](docs/case-studies/001-401-vs-403.md)
-- [Case Study 002: Troubleshooting 429 Rate Limits](docs/case-studies/002-429-rate-limiting.md)
-- [Case Study 003: Understanding 5xx Errors and Timeouts](docs/case-studies/003-5xx-and-timeouts.md)
+- Interpreting HTTP status codes and distinguishing 4xx, 5xx, and client timeouts.
+- Troubleshooting authentication, authorization, and rate-limit behavior.
+- Handling response timing, retry headers, and backoff guidance.
+- Writing focused tests with mocks and FastAPI's in-process `TestClient`.
+- Communicating technical findings clearly through support case studies.
+- Automating tests with GitHub Actions on Ubuntu and Python 3.12/3.13.
