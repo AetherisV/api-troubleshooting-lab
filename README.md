@@ -90,3 +90,7 @@ Run the tests from the project folder:
 ```powershell
 python -m pytest
 ```
+
+## Case studies
+
+- [Case Study 001: Understanding 401 vs. 403](docs/case-studies/001-401-vs-403.md)
