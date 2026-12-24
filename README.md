@@ -1,5 +1,7 @@
 # API Troubleshooting Lab
 
+[![CI](https://github.com/AetherisV/api-troubleshooting-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AetherisV/api-troubleshooting-lab/actions/workflows/ci.yml)
+
 A small command-line tool for checking an API URL, measuring response time, and
 explaining HTTP status codes or request failures.
 
